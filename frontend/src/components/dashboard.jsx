@@ -7,6 +7,7 @@ function Dashboard({ user }) {
   const [novaDescricao, setNovaDescricao] = useState('');
   const [novoValor, setNovoValor] = useState('');
   const [categoriaId, setCategoriaId] = useState('');
+  const [moeda, setMoeda] = useState('BRL');
 
   useEffect(() => {
     fetchCategorias();
@@ -29,7 +30,7 @@ function Dashboard({ user }) {
     await createGasto({
       descricao: novaDescricao,
       valor_original: parseFloat(novoValor),
-      moeda_original: 'BRL',
+      moeda_original: moeda,
       data: new Date().toISOString().split('T')[0],
       categoria_id: categoriaId
     });
@@ -66,6 +67,17 @@ function Dashboard({ user }) {
         />
         <select
           className="form-select my-1"
+          value={moeda}
+          onChange={e => setMoeda(e.target.value)}
+        >
+          <option value="BRL">BRL</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="JPY">JPY</option>
+          <option value="GBP">GBP</option>
+        </select>
+        <select
+          className="form-select my-1"
           value={categoriaId}
           onChange={e => setCategoriaId(e.target.value)}
         >
@@ -80,7 +92,9 @@ function Dashboard({ user }) {
         <h5>Gastos</h5>
         <ul>
           {gastos.map(g => (
-            <li key={g.id}>{g.descricao} - {g.valor_original} {g.moeda_original} - {g.categoria_nome}</li>
+            <li key={g.id}>
+              {g.descricao} - {g.valor_original} {g.moeda_original} → {g.valor_brl.toFixed(2)} BRL - {g.categoria_nome}
+            </li>
           ))}
         </ul>
       </div>

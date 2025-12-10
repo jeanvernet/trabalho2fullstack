@@ -3,15 +3,16 @@ from flask_cors import CORS
 import sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
+import requests
 
 app = Flask(__name__)
-# ✅ Permite requisições do frontend (localhost:3000)
+# Permitir requisições do frontend (localhost:3000)
 CORS(app, resources={r"/*": {"origins": "http://localhost:3000"}})
 
 DB_FILE = 'finance.db'
 
 # -----------------------------------------
-# 🔧 Inicializar banco
+# Inicializar banco
 # -----------------------------------------
 def init_db():
     conn = sqlite3.connect(DB_FILE)
@@ -58,7 +59,7 @@ def init_db():
     print("Banco inicializado!")
 
 # -----------------------------------------
-# 👤 Criar usuário padrão automaticamente
+# Criar usuário padrão
 # -----------------------------------------
 def create_default_user():
     conn = sqlite3.connect(DB_FILE)
@@ -82,14 +83,14 @@ def create_default_user():
     conn.close()
 
 # -----------------------------------------
-# 🚀 Inicializar banco e usuário padrão
+# Inicializar banco e usuário padrão
 # -----------------------------------------
 if not os.path.exists(DB_FILE):
     init_db()
     create_default_user()
 
 # -----------------------------------------
-# 🔐 LOGIN (sem registro)
+# LOGIN
 # -----------------------------------------
 @app.route('/auth/login', methods=['POST'])
 def login():
@@ -102,18 +103,17 @@ def login():
 
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
-
     cursor.execute('SELECT id, password_hash FROM users WHERE username=?', (username,))
     user = cursor.fetchone()
     conn.close()
 
     if user and check_password_hash(user[1], password):
-        return jsonify({'user_id': user[0]}), 200
+        return jsonify({'user_id': user[0], 'username': username}), 200
 
     return jsonify({'erro': 'Usuário ou senha inválidos'}), 401
 
 # -----------------------------------------
-# 📂 Categorias
+# Categorias
 # -----------------------------------------
 @app.route('/api/categorias', methods=['GET', 'POST'])
 def categorias():
@@ -134,7 +134,7 @@ def categorias():
     return jsonify({'message': 'Categoria criada!'}), 201
 
 # -----------------------------------------
-# 💰 Gastos
+# Gastos
 # -----------------------------------------
 @app.route('/api/gastos', methods=['GET', 'POST'])
 def gastos():
@@ -144,7 +144,7 @@ def gastos():
     if request.method == 'GET':
         cursor.execute('''
             SELECT g.id, g.descricao, g.valor_original, g.moeda_original,
-                   g.data, c.nome as categoria_nome
+                   g.valor_brl, g.data, c.nome as categoria_nome
             FROM gastos g
             JOIN categorias c ON g.categoria_id = c.id
         ''')
@@ -154,8 +154,9 @@ def gastos():
                 'descricao': r[1],
                 'valor_original': r[2],
                 'moeda_original': r[3],
-                'data': r[4],
-                'categoria_nome': r[5]
+                'valor_brl': r[4],
+                'data': r[5],
+                'categoria_nome': r[6]
             }
             for r in cursor.fetchall()
         ]
@@ -164,15 +165,30 @@ def gastos():
 
     # POST
     data_req = request.json
+    valor_original = data_req['valor_original']
+    moeda_original = data_req['moeda_original']
+
+    # Converter para BRL se necessário
+    if moeda_original != 'BRL':
+        try:
+            res = requests.get(
+                f'https://api.exchangerate.host/convert?from={moeda_original}&to=BRL&amount={valor_original}'
+            )
+            valor_brl = res.json()['result']
+        except:
+            valor_brl = valor_original
+    else:
+        valor_brl = valor_original
+
     cursor.execute('''
         INSERT INTO gastos 
         (descricao, valor_original, moeda_original, valor_brl, info_parcela, data, user_id, categoria_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ''', (
         data_req['descricao'],
-        data_req['valor_original'],
-        data_req['moeda_original'],
-        data_req['valor_original'],  # valor em BRL igual ao original
+        valor_original,
+        moeda_original,
+        valor_brl,
         '',
         data_req['data'],
         1,
@@ -183,7 +199,7 @@ def gastos():
     return jsonify({'message': 'Gasto criado!'}), 201
 
 # -----------------------------------------
-# ▶️ Rodar servidor
+# Rodar servidor
 # -----------------------------------------
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5001, debug=True)

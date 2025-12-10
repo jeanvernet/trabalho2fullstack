@@ -3,13 +3,14 @@ version: '3.9'
 services:
   backend:
     build: ./backend
+    container_name: backend
     ports:
       - "5001:5001"
-    volumes:
-      - ./backend:/app
-    command: python app.py
 
   frontend:
     build: ./frontend
+    container_name: frontend
     ports:
       - "3000:80"
+    depends_on:
+      - backend

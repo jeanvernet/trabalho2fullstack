@@ -1,7 +1,20 @@
+# Imagem base
 FROM python:3.11-slim
+
+# Diretório de trabalho
 WORKDIR /app
+
+# Copia requirements
 COPY requirements.txt .
+
+# Instala dependências
 RUN pip install --no-cache-dir -r requirements.txt
+
+# Copia código
 COPY . .
+
+# Expõe porta
 EXPOSE 5001
+
+# Comando para rodar o backend
 CMD ["python", "app.py"]
