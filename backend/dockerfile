@@ -1,20 +1,16 @@
-# Imagem base
+# Use Python 3.11
 FROM python:3.11-slim
 
-# Diretório de trabalho
 WORKDIR /app
 
-# Copia requirements
-COPY requirements.txt .
+# Copia arquivos do backend
+COPY . /app
 
 # Instala dependências
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copia código
-COPY . .
-
-# Expõe porta
+# Expõe a porta do Flask
 EXPOSE 5001
 
-# Comando para rodar o backend
+# Comando para rodar
 CMD ["python", "app.py"]

@@ -1,16 +1,23 @@
-# Build do React
-FROM node:20 AS build
+# Etapa 1: build
+FROM node:20 as build
+
 WORKDIR /app
-COPY package*.json ./
+
+# Copia apenas arquivos de dependência
+COPY package.json package-lock.json* ./
 RUN npm install
-COPY . .
+
+# Copia o restante do frontend
+COPY . ./
 RUN npm run build
 
-# Servir com Nginx
-FROM nginx:stable-alpine
+# Etapa 2: servir build com Nginx
+FROM nginx:alpine
+
+# Use "--from=build" corretamente, referenciando a stage chamada "build"
 COPY --from=build /app/build /usr/share/nginx/html
 
-# Copia configuração do nginx
+# Copia config personalizada do Nginx
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80

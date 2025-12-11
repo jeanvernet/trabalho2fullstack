@@ -4,12 +4,16 @@ import sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
 import requests
+from dotenv import load_dotenv
 
 app = Flask(__name__)
-# Permitir requisições do frontend (localhost:3000)
 CORS(app, resources={r"/*": {"origins": "http://localhost:3000"}})
 
 DB_FILE = 'finance.db'
+
+# Carregar .env
+load_dotenv()
+API_KEY = os.getenv("API_KEY")
 
 # -----------------------------------------
 # Inicializar banco
@@ -18,7 +22,6 @@ def init_db():
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
 
-    # Tabela usuários
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +30,6 @@ def init_db():
         )
     ''')
 
-    # Tabela categorias
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS categorias (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,7 +39,6 @@ def init_db():
         )
     ''')
 
-    # Tabela gastos
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS gastos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -126,7 +127,6 @@ def categorias():
         conn.close()
         return jsonify(data)
 
-    # POST
     nome = request.json['nome']
     cursor.execute('INSERT INTO categorias (nome, user_id) VALUES (?, ?)', (nome, 1))
     conn.commit()
@@ -134,9 +134,32 @@ def categorias():
     return jsonify({'message': 'Categoria criada!'}), 201
 
 # -----------------------------------------
+# Função para converter moeda
+# -----------------------------------------
+def converter_para_brl(valor_original, moeda_original):
+    if moeda_original.upper() != 'BRL':
+        try:
+            url = 'https://v6.exchangerate-api.com/v6/bc4293db6ecf333a13afd48b/latest/USD'
+            params = {
+                'from': moeda_original,
+                'to': 'BRL',
+                'amount': valor_original,
+                'apikey': API_KEY
+            }
+            res = requests.get(url, params=params)
+            res.raise_for_status()
+            valor_brl = res.json().get('result', valor_original)
+        except Exception as e:
+            print(f"Erro ao converter moeda: {e}")
+            valor_brl = valor_original
+    else:
+        valor_brl = valor_original
+    return round(valor_brl, 2)
+
+# -----------------------------------------
 # Gastos
 # -----------------------------------------
-@app.route('/api/gastos', methods=['GET', 'POST'])
+@app.route('/api/gastos', methods=['GET', 'POST', 'DELETE'])
 def gastos():
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
@@ -163,40 +186,36 @@ def gastos():
         conn.close()
         return jsonify(data)
 
-    # POST
-    data_req = request.json
-    valor_original = data_req['valor_original']
-    moeda_original = data_req['moeda_original']
+    if request.method == 'POST':
+        data_req = request.json
+        valor_original = data_req['valor_original']
+        moeda_original = data_req['moeda_original']
+        valor_brl = converter_para_brl(valor_original, moeda_original)
 
-    # Converter para BRL se necessário
-    if moeda_original != 'BRL':
-        try:
-            res = requests.get(
-                f'https://api.exchangerate.host/convert?from={moeda_original}&to=BRL&amount={valor_original}'
-            )
-            valor_brl = res.json()['result']
-        except:
-            valor_brl = valor_original
-    else:
-        valor_brl = valor_original
+        cursor.execute('''
+            INSERT INTO gastos 
+            (descricao, valor_original, moeda_original, valor_brl, info_parcela, data, user_id, categoria_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            data_req['descricao'],
+            valor_original,
+            moeda_original,
+            valor_brl,
+            '',
+            data_req['data'],
+            1,
+            data_req['categoria_id']
+        ))
+        conn.commit()
+        conn.close()
+        return jsonify({'message': 'Gasto criado!'}), 201
 
-    cursor.execute('''
-        INSERT INTO gastos 
-        (descricao, valor_original, moeda_original, valor_brl, info_parcela, data, user_id, categoria_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ''', (
-        data_req['descricao'],
-        valor_original,
-        moeda_original,
-        valor_brl,
-        '',
-        data_req['data'],
-        1,
-        data_req['categoria_id']
-    ))
-    conn.commit()
-    conn.close()
-    return jsonify({'message': 'Gasto criado!'}), 201
+    # DELETE para apagar todos os gastos
+    if request.method == 'DELETE':
+        cursor.execute('DELETE FROM gastos')
+        conn.commit()
+        conn.close()
+        return jsonify({'message': 'Todos os gastos foram apagados'}), 200
 
 # -----------------------------------------
 # Rodar servidor

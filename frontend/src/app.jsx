@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Login from './components/login';
 import Dashboard from './components/dashboard';
 import Categorias from './components/categorias';
-import Gastos from './components/gastos'; // ← ADICIONE ESTA LINHA
+import Gastos from './components/gastos'; 
 
 
 function App() {

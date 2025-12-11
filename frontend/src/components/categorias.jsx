@@ -20,7 +20,8 @@ function Categorias() {
     setNovoNome('');
     fetchCategorias();
   };
-
+  
+   
   return (
     <div className="container mt-4">
       <h3>Categorias</h3>

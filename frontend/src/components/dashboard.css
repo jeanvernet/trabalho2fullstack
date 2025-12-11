@@ -1,0 +1,132 @@
+.dashboard-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: 'Inter', sans-serif;
+  background: linear-gradient(135deg, #f4faff, #e0f0ff);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.logo {
+  width: 50px;
+  height: 50px;
+}
+
+.title {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: #1b3b73;
+}
+
+.card {
+  background: #ffffff;
+  padding: 25px;
+  margin-bottom: 25px;
+  border-radius: 16px;
+  border-left: 6px solid #2f80ed;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.section-title {
+  margin-bottom: 15px;
+  font-size: 22px;
+  color: #2f80ed;
+  font-weight: 700;
+}
+
+.link {
+  text-decoration: none;
+  color: #2f80ed;
+  transition: 0.2s;
+}
+
+.link:hover {
+  color: #1b3b73;
+}
+
+.input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid #bcd2ff;
+  background: #f8fbff;
+  font-size: 15px;
+  transition: 0.3s;
+}
+
+.input:focus {
+  border-color: #2f80ed;
+  box-shadow: 0 0 6px rgba(47,128,237,0.3);
+  outline: none;
+}
+
+.add-btn {
+  width: 100%;
+  padding: 14px;
+  background: #27ae60;
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.add-btn:hover {
+  background: #1e8e4f;
+}
+
+.list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.list li {
+  padding: 10px 0;
+  border-bottom: 1px solid #e7efff;
+  color: #333;
+  font-size: 16px;
+  word-wrap: break-word;
+}
+
+.list li:last-child {
+  border-bottom: none;
+}
+
+/* Media Queries */
+@media (max-width: 768px) {
+  .dashboard-container { padding: 15px; }
+  .card { padding: 18px; border-left-width: 4px; }
+  .title { font-size: 24px; }
+  .section-title { font-size: 19px; }
+  .input { font-size: 14px; padding: 10px; }
+  .add-btn { font-size: 16px; padding: 12px; }
+  .list li { font-size: 14px; }
+}
+
+@media (max-width: 480px) {
+  .dashboard-container { padding: 10px; }
+  .title { font-size: 20px; }
+  .section-title { font-size: 16px; }
+  .input { font-size: 13px; padding: 8px; }
+  .add-btn { font-size: 14px; padding: 10px; }
+  .list li { font-size: 13px; }
+  .header { flex-direction: column; gap: 10px; }
+  .logo { width: 40px; height: 40px; }
+}
